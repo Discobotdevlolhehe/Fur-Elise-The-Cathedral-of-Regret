@@ -1,0 +1,461 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Victorian Design Tokens ─────────────────────────────────────────────── */
+:root {
+  /* Parchment */
+  --parchment-base:   #f2d9b0;
+  --parchment-aged:   #e8c07e;
+  --parchment-burnt:  #c4852d;
+  --parchment-dark:   #3d250c;
+
+  /* Ink */
+  --ink-fresh:   #1a1209;
+  --ink-faded:   #4a3c2a;
+  --ink-ghost:   #917f6b;
+
+  /* Gold */
+  --gold-bright: #e8cc80;
+  --gold-muted:  #c9a84c;
+  --gold-dark:   #8b6914;
+
+  /* Atmosphere */
+  --candle-warm: rgba(255, 180, 60, 0.12);
+  --shadow-deep: rgba(0, 0, 0, 0.85);
+  --vignette:    rgba(0, 0, 0, 0.7);
+
+  /* Timing */
+  --ease-theatrical: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-cinematic:  cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-slow-burn:  cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-ink:        cubic-bezier(0.12, 0, 0.39, 0.44);
+}
+
+/* ─── Base Reset ───────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ─── Performance Hints ────────────────────────────────────────────────────── */
+/*
+ * OPTIMISATION: Prevent the browser from painting anything off-screen and
+ * reduce layout thrashing for all positioned layers.
+ * contain:layout+style is safe here — the experience is a full-viewport SPA.
+ */
+html {
+  /* Cap DPR rendered pixels on high-density screens via meta viewport,
+     but also hint to Chrome's renderer that this page is GPU-bound. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Animated particles and overlays → promote to their own GPU layers */
+[aria-hidden="true"] {
+  will-change: auto; /* browser decides per element — avoids over-promotion */
+}
+
+/* All CSS animation targets: ensure sub-pixel compositing */
+@media (prefers-reduced-motion: no-preference) {
+  [style*="animation"] {
+    /* Hint: translate3d(0,0,0) creates a stacking context without 3D cost */
+    backface-visibility: hidden;
+  }
+}
+
+html {
+  scroll-behavior: auto; /* Lenis handles this */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: #080604;
+  color: var(--parchment-base);
+  font-family: 'Cormorant Garamond', Garamond, Georgia, serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* Hide native cursor on ALL elements — quill cursor handles everything */
+*, *::before, *::after {
+  cursor: none !important;
+}
+
+/* Re-enable on touch devices (CustomCursor returns null there) */
+@media (pointer: coarse) {
+  *, *::before, *::after {
+    cursor: auto !important;
+  }
+  a, button, [role="button"] {
+    cursor: pointer !important;
+  }
+}
+
+/* ─── Typography Base ─────────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+p {
+  line-height: 1.9;
+  font-size: 1.125rem;
+  letter-spacing: 0.01em;
+}
+
+/* ─── Selection ───────────────────────────────────────────────────────────── */
+::selection {
+  background: rgba(201, 168, 76, 0.35);
+  color: var(--parchment-base);
+}
+
+/* ─── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0806;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--gold-dark);
+  border-radius: 2px;
+}
+
+/* ─── Utility Classes ─────────────────────────────────────────────────────── */
+@layer components {
+
+  .parchment-surface {
+    background-color: var(--parchment-base);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E"),
+      linear-gradient(
+        135deg,
+        rgba(255,255,255,0.05) 0%,
+        transparent 50%,
+        rgba(0,0,0,0.08) 100%
+      );
+    box-shadow: var(--shadow-deep) 0 20px 80px;
+  }
+
+  .ink-text {
+    color: var(--ink-fresh);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+  }
+
+  .gold-ornament {
+    color: var(--gold-muted);
+    font-family: 'IM Fell English', Georgia, serif;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-size: 0.65rem;
+  }
+
+  .candle-glow {
+    position: relative;
+  }
+  .candle-glow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, var(--candle-warm) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .vignette-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,0.75) 100%);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .scene-container {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .letter-paper {
+    position: relative;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 5rem 4rem;
+    background-color: #f4e4c1;
+    background-image:
+      repeating-linear-gradient(
+        transparent,
+        transparent 31px,
+        rgba(139, 105, 20, 0.08) 31px,
+        rgba(139, 105, 20, 0.08) 32px
+      ),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    box-shadow: 
+      0 2px 4px rgba(0,0,0,0.3),
+      0 8px 32px rgba(0,0,0,0.5),
+      0 32px 80px rgba(0,0,0,0.6),
+      inset 0 0 60px rgba(180, 120, 20, 0.08);
+  }
+
+  .ornamental-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem 0;
+    color: var(--gold-muted);
+  }
+  .ornamental-divider::before,
+  .ornamental-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold-dark), transparent);
+  }
+
+  /* Typewriter-style reveal for text */
+  .reveal-text {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 1.6s var(--ease-theatrical),
+      transform 1.6s var(--ease-theatrical);
+  }
+  .reveal-text.in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Ink bleeding effect (enhanced in Phase 2 with shaders) */
+  .ink-bleed {
+    position: relative;
+    display: inline;
+  }
+  .ink-bleed::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    text-shadow: 0 0 8px rgba(26, 18, 9, 0.4);
+    pointer-events: none;
+  }
+}
+
+/* ─── Animations ─────────────────────────────────────────────────────────── */
+@keyframes curtainRise {
+  0%   { transform: scaleY(1);   transform-origin: top; }
+  100% { transform: scaleY(0);   transform-origin: top; }
+}
+
+@keyframes candleFlicker {
+  0%, 100% { opacity: 0.9; transform: scaleY(1) skewX(0deg); }
+  20%       { opacity: 0.7; transform: scaleY(0.96) skewX(-1deg); }
+  40%       { opacity: 1;   transform: scaleY(1.03) skewX(0.5deg); }
+  60%       { opacity: 0.8; transform: scaleY(0.98) skewX(1deg); }
+  80%       { opacity: 0.95;transform: scaleY(1.01) skewX(-0.5deg); }
+}
+
+@keyframes dustFloat {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.4; }
+  100% {
+    transform: translate(var(--dx, 20px), var(--dy, -60px)) rotate(var(--dr, 180deg));
+    opacity: 0;
+  }
+}
+
+@keyframes pageEdgeShadow {
+  0%, 100% { box-shadow: -4px 0 12px rgba(0,0,0,0.3) inset; }
+  50%       { box-shadow: -2px 0 8px rgba(0,0,0,0.2) inset; }
+}
+
+@keyframes goldShimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* ─── Phase 2: Living Letter Animations ───────────────────────────────────── */
+
+/* Ink bleed SVG filter applied to text displaces with turbulence */
+@keyframes inkSettle {
+  0%   { filter: url(#ink-bleed) blur(1px); }
+  100% { filter: none; }
+}
+
+/* Handwriting per-character stagger base */
+@keyframes charWrite {
+  from { opacity: 0; transform: translateY(10px) skewX(6deg); filter: blur(3px); }
+  to   { opacity: 1; transform: translateY(0)    skewX(0deg); filter: blur(0); }
+}
+
+/* Candle glow pulse overlay on parchment */
+@keyframes candleGlowPulse {
+  0%, 100% { opacity: 0.08; }
+  50%       { opacity: 0.14; }
+}
+
+/* Stain spread — triggered by JS class addition */
+@keyframes stainSpread {
+  from { transform: scale(0.6); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* Wax drip elongation on revisit */
+@keyframes waxDrip {
+  0%   { height: 6px;  }
+  100% { height: 28px; }
+}
+
+/* Letter paper entrance with depth */
+@keyframes paperRise {
+  from { transform: perspective(1200px) rotateX(4deg) translateY(60px); opacity: 0; filter: blur(8px); }
+  to   { transform: perspective(1200px) rotateX(0deg) translateY(0);    opacity: 1; filter: blur(0); }
+}
+
+/* Emotional text tremble — triggered on high hesitation */
+@keyframes textTremble {
+  0%, 100% { transform: translate(0, 0); }
+  20%       { transform: translate(-0.3px, 0.2px); }
+  40%       { transform: translate(0.4px, -0.1px); }
+  60%       { transform: translate(-0.2px, 0.3px); }
+  80%       { transform: translate(0.3px, 0.1px); }
+}
+
+/* ─── Phase 4: Audio Controls ───────────────────────────────────────── */
+@keyframes audioRipple {
+  0%   { transform: scale(1);   opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0;   }
+}
+
+/* ─── Phase 6: Cinematic / Letterbox ────────────────────────────────── */
+:root {
+  --letterbox-height: clamp(40px, 5vh, 70px);
+}
+
+.letterbox-bar {
+  transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Depth-of-field pulse on coda */
+@keyframes dofPulse {
+  0%, 100% { filter: blur(0px);   }
+  50%       { filter: blur(1.5px); }
+}
+
+/* Film burn flicker */
+@keyframes filmBurn {
+  0%, 95%, 100% { opacity: 0; }
+  96%           { opacity: 0.04; }
+  97%           { opacity: 0; }
+  98%           { opacity: 0.06; }
+}
+
+/* ─── Phase 10: Focus-Visible Rings (Accessibility) ──────────────────────── */
+:focus-visible {
+  outline: 2px solid rgba(201, 168, 76, 0.8);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ─── Phase 10: Reduced Motion ────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
+
+/* ─── Phase 10: Mobile Typography ────────────────────────────────────────── */
+@media (max-width: 640px) {
+  p {
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+  h1 { font-size: clamp(2rem, 8vw, 4rem); }
+  h2 { font-size: clamp(1.5rem, 6vw, 2.5rem); }
+}
+
+/* ─── Phase 10: Mobile Viewport Height Fix ────────────────────────────────── */
+.full-viewport {
+  height: 100vh;
+  /* Override with JS-set --vh when available */
+  height: calc(var(--vh, 1vh) * 100);
+}
+
+/* ─── Phase 10: Keyboard-navigation hint (bottom of page) ─────────────────── */
+.keyboard-hint {
+  position: fixed;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: serif;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  color: rgba(180, 140, 80, 0.2);
+  pointer-events: none;
+  z-index: 50;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .keyboard-hint { display: none; }
+}
+
+/* ─── Phase 10: Print ─────────────────────────────────────────────────────── */
+@media print {
+  .vignette-overlay,
+  [aria-hidden="true"],
+  canvas,
+  video {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+}
+
+/* ─── Phase 10: Low-end / Mobile GPU Performance ──────────────────────────── */
+/* Disable expensive CSS properties on coarse-pointer (touch/mobile) devices   */
+@media (pointer: coarse), (max-width: 768px) {
+  /* Limit will-change to avoid GPU layer explosion on mobile */
+  [style*="will-change"] {
+    will-change: auto !important;
+  }
+  /* Reduce animation complexity */
+  @keyframes dustMoteFloat { 0% { opacity: 0; } 50% { opacity: 0.4; } 100% { opacity: 0; transform: translateY(-40px); } }
+  @keyframes emberRise     { 0% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-40px); } }
+}
+
+/* prefers-reduced-motion: kill all decorative animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.1s !important;
+  }
+}
+
+/* ─── Phase 10: Vignette Scroll Enhancement ───────────────────────────────── */
+/* Allow JS to deepen the vignette during intense moments via CSS variable     */
+.vignette-overlay {
+  opacity: var(--vignette-intensity, 1);
+  transition: opacity 1.5s ease;
+}
